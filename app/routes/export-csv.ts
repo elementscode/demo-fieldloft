@@ -1,4 +1,4 @@
-import { Request, Response, redirect, session, sql } from "@elements/app";
+import { Request, Response, redirect, session, db } from "@elements/app";
 import { Submission, answerOf, formFields, formatAnswer, ownedForm } from "#app/shared/services/forms";
 
 export function cell(value: string): string {
@@ -15,7 +15,7 @@ export default function exportCsv(req: Request, res: Response) {
 
   let form = ownedForm(req.params.id);
   let fields = formFields(form.id);
-  let rows = sql<Submission>(`select * from responses where formId = ${form.id} order by createdAt`).all();
+  let rows = db.query<Submission>`select * from responses where formId = ${form.id} order by createdAt`.all();
 
   let lines = [["Submitted", ...fields.map((f) => f.label)].map(cell).join(",")];
 

@@ -2,12 +2,11 @@ import {
   LiveTable,
   File,
   session,
-  sql,
-  tx,
   AuthError,
   ForbiddenError,
   NotFoundError,
   ValidationError,
+  db,
 } from "@elements/app";
 import { SendResponseEmailJob } from "#app/jobs/send-response-email";
 
@@ -122,7 +121,7 @@ function currentUserId(): string {
 
 /** Throws unless the signed-in user owns the form. */
 export function assertOwner(formId: string | undefined) {
-  let owned = sql(`select 1 from forms where id = ${formId} and ownerId = ${currentUserId()}`).first();
+  let owned = db.query`select 1 from forms where id = ${formId} and ownerId = ${currentUserId()}`.first();
 
   if (!owned) {
     throw new ForbiddenError("That form belongs to someone else.");
@@ -130,7 +129,7 @@ export function assertOwner(formId: string | undefined) {
 }
 
 export function ownedForm(formId: string): Form {
-  let form = sql<Form>(`select * from forms where id = ${formId}`).first();
+  let form = db.query<Form>`select * from forms where id = ${formId}`.first();
 
   if (!form) {
     throw new NotFoundError("That form does not exist.");
@@ -148,7 +147,7 @@ export function ownedForm(formId: string): Form {
 }
 
 export function formFields(formId: string): Field[] {
-  return sql<Field>(`select * from fields where formId = ${formId} order by position`).all();
+  return db.query<Field>`select * from fields where formId = ${formId} order by position`.all();
 }
 
 export let forms: LiveTable<Form> = new LiveTable<Form>({
@@ -161,7 +160,7 @@ export let forms: LiveTable<Form> = new LiveTable<Form>({
 
     let color = /^#[0-9a-f]{6}$/i.test(item.themeColor) ? item.themeColor : THEME_COLORS[0];
 
-    return sql<Form>(`
+    return db.query<Form>`
       update forms
          set title = ${item.title.trim() || "Untitled form"},
              description = ${item.description},
@@ -171,7 +170,7 @@ export let forms: LiveTable<Form> = new LiveTable<Form>({
              notifyOwner = ${item.notifyOwner}
        where id = ${item.id}
    returning *
-    `).firstOrThrow();
+    `.firstOrThrow();
   },
 
   delete: () => {
@@ -202,7 +201,7 @@ export let fields: LiveTable<Field> = new LiveTable<Field>({
  */
 export let responses: LiveTable<Submission> = new LiveTable<Submission>({
   insert: (item) => {
-    if (!sql(`select 1 from forms where id = ${item.formId} and published`).first()) {
+    if (!db.query`select 1 from forms where id = ${item.formId} and published`.first()) {
       throw new ForbiddenError("This form is not accepting responses.");
     }
 
@@ -359,7 +358,7 @@ export function checkAnswers(
 
 /** @rpc */
 export function submitResponse(form: SubmitForm): string {
-  let target = sql<Form>(`select * from forms where id = ${form.formId}`).first();
+  let target = db.query<Form>`select * from forms where id = ${form.formId}`.first();
 
   if (!target || !target.published) {
     throw new ForbiddenError("This form is not accepting responses.");
@@ -384,14 +383,14 @@ export function submitResponse(form: SubmitForm): string {
     }
   }
 
-  return tx(() => {
+  return db.tx(() => {
     let row = responses.view({ formId: target.id }).insert({ answers: clean, createdAt: new Date() });
 
     for (let u of uploads) {
-      sql(`
+      db.query`
         insert into responseFiles (id, responseId, fieldId, name, contentType, size, data)
              values (${u.meta.id}, ${row.id}, ${u.fieldId}, ${u.meta.name}, ${u.meta.contentType}, ${u.meta.size}, ${u.file.data})
-      `);
+      `;
     }
 
     if (target.notifyOwner) {

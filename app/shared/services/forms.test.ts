@@ -1,4 +1,4 @@
-import { test, assert, equal, errorf, sql, File, ValidationError, ForbiddenError } from "@elements/app";
+import { test, assert, equal, errorf, File, ValidationError, ForbiddenError, db } from "@elements/app";
 import {
   Submission,
   answerKey,
@@ -54,10 +54,10 @@ test("forms", () => {
 
     let id = submitResponse({ formId: form.id, answers: { [rating.id]: 5 }, files: { [upload.id]: file } });
 
-    let row = sql<Submission>(`select * from responses where id = ${id}`).firstOrThrow();
+    let row = db.query<Submission>`select * from responses where id = ${id}`.firstOrThrow();
     equal(row.answers[answerKey(rating.id)], 5);
 
-    let stored = sql<{ name: string; size: number }>(`select name, size from responseFiles where responseId = ${id}`).firstOrThrow();
+    let stored = db.query<{ name: string; size: number }>`select name, size from responseFiles where responseId = ${id}`.firstOrThrow();
     equal(stored.name, "cv.pdf");
     equal(stored.size, 8);
     equal(formatAnswer(upload, row.answers[answerKey(upload.id)]), "cv.pdf");
@@ -71,7 +71,7 @@ test("forms", () => {
 
     assert(err instanceof ValidationError, `expected ValidationError, got ${err}`);
     equal(err.errors?.[q.id], ["This question is required."]);
-    equal(sql(`select 1 from responses where formId = ${form.id}`).all().length, 0);
+    equal(db.query`select 1 from responses where formId = ${form.id}`.all().length, 0);
   });
 
   test("an unpublished form takes no responses", async () => {
@@ -103,6 +103,6 @@ test("forms", () => {
 
     loginAs(owner);
     responses.view({ formId: form.id }).delete(row);
-    equal(sql(`select 1 from responses where formId = ${form.id}`).all().length, 0);
+    equal(db.query`select 1 from responses where formId = ${form.id}`.all().length, 0);
   });
 });

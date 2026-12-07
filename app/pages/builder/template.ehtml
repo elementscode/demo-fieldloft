@@ -1,5 +1,5 @@
 import "./style.css";
-import { LiveView, redirect, sql } from "@elements/app";
+import { LiveView, redirect, db } from "@elements/app";
 import { AlertDialog, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@elements/ui/alert-dialog";
 import { Badge } from "@elements/ui/badge";
 import { Button } from "@elements/ui/button";
@@ -67,7 +67,7 @@ const DEFAULT_LABELS: Record<FieldKind, string> = {
 /** @rpc */
 export function deleteForm(formId: string) {
   assertOwner(formId);
-  sql(`delete from forms where id = ${formId}`);
+  db.query`delete from forms where id = ${formId}`;
   redirect("/forms");
 }
 

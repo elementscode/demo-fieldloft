@@ -1,5 +1,5 @@
 import "./style.css";
-import { redirect, session, sql, tx } from "@elements/app";
+import { redirect, session, db } from "@elements/app";
 import { Badge } from "@elements/ui/badge";
 import { Button } from "@elements/ui/button";
 import { Empty, EmptyContent } from "@elements/ui/empty";
@@ -19,7 +19,7 @@ export interface FormSummary {
 }
 
 export function listForms(ownerId: string): FormSummary[] {
-  return sql<FormSummary>(`
+  return db.query<FormSummary>`
     select f.id, f.title, f.slug, f.published, f.themeColor,
            (select count(*)::int from fields where formId = f.id) as fieldCount,
            (select count(*)::int from responses where formId = f.id) as responseCount,
@@ -27,7 +27,7 @@ export function listForms(ownerId: string): FormSummary[] {
       from forms f
      where f.ownerId = ${ownerId}
      order by f.createdAt desc
-  `).all();
+  `.all();
 }
 
 /** @rpc */
@@ -35,17 +35,17 @@ export function createForm(): string {
   let ownerId = session.getOrThrow("userId");
   let color = THEME_COLORS[Math.floor(Math.random() * THEME_COLORS.length)];
 
-  let form = tx(() => {
-    let row = sql<{ id: string }>(`
+  let form = db.tx(() => {
+    let row = db.query<{ id: string }>`
       insert into forms (ownerId, slug, themeColor)
            values (${ownerId}, ${newSlug()}, ${color})
         returning id
-    `).firstOrThrow();
+    `.firstOrThrow();
 
-    sql(`
+    db.query`
       insert into fields (formId, position, kind, label, required)
            values (${row.id}, 1, 'short', 'Your name', true)
-    `);
+    `;
 
     return row;
   });

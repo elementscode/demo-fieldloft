@@ -1,4 +1,4 @@
-import { Request, Response, redirect, session, sql, NotFoundError } from "@elements/app";
+import { Request, Response, redirect, session, NotFoundError, db } from "@elements/app";
 
 interface StoredFile {
   id: string;
@@ -16,14 +16,14 @@ export default function serveFile(req: Request, res: Response) {
     return;
   }
 
-  let file = sql<StoredFile>(`
+  let file = db.query<StoredFile>`
     select rf.id, rf.name, rf.contentType, rf.data
       from responseFiles rf
       join responses r on r.id = rf.responseId
       join forms f on f.id = r.formId
      where rf.id = ${req.params.id}
        and f.ownerId = ${session.getOrThrow("userId")}
-  `).first();
+  `.first();
 
   if (!file) {
     throw new NotFoundError("That file does not exist.");

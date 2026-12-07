@@ -1,4 +1,4 @@
-import { test, equal, sql } from "@elements/app";
+import { test, equal, db } from "@elements/app";
 import { SendResponseEmailJob } from "#app/jobs/send-response-email";
 import { makeField, makeForm, makeUser, uniqueEmail } from "#app/shared/services/fixtures";
 import { submitResponse } from "#app/shared/services/forms";
@@ -15,11 +15,11 @@ test("response email job", () => {
   test("is not scheduled when the owner turned emails off", () => {
     let form = makeForm(makeUser(uniqueEmail("owner@example.com")));
     let q = makeField(form.id, "short", 1);
-    sql(`update forms set notifyOwner = false where id = ${form.id}`);
+    db.query`update forms set notifyOwner = false where id = ${form.id}`;
 
-    let before = sql<{ n: number }>(`select count(*)::int as n from elements.jobs`).firstOrThrow().n;
+    let before = db.query<{ n: number }>`select count(*)::int as n from elements.jobs`.firstOrThrow().n;
     submitResponse({ formId: form.id, answers: { [q.id]: "quiet" }, files: {} });
-    let after = sql<{ n: number }>(`select count(*)::int as n from elements.jobs`).firstOrThrow().n;
+    let after = db.query<{ n: number }>`select count(*)::int as n from elements.jobs`.firstOrThrow().n;
 
     equal(after, before);
   });
