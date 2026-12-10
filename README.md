@@ -1,12 +1,10 @@
 ![A form builder with live responses, built by Claude Code on Elements: the responses summary for a customer survey, with live counts, star ratings and bar charts for each rating question.](https://elements.dev/demos/01a0f435-685a-7329-902c-9c4ba3cc9e14/poster?v=ff8dd25d5659)
 
-# A form builder with live responses, built by Claude Code on Elements
+# Build your own form builder
 
-> Fieldloft is a full-stack app built with Claude Code on Elements.
+This repo is a finished form builder, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-Build forms with nine field types, publish them at a themed public link, and watch responses fill a live table and charts, with CSV export and an email per response.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f435-685a-7329-902c-9c4ba3cc9e14) has the prompt that built this app.
+Build forms with nine field types, publish them at a themed public link, and watch responses fill a live table and charts, with CSV export and an email per response. The [demo page](https://elements.dev/demos/01a0f435-685a-7329-902c-9c4ba3cc9e14) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
